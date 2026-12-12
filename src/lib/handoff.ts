@@ -9,9 +9,7 @@ import { estimateTokens, totalTokens, type Usage } from "./tokens";
 // you can paste into a NEW chat: goal, current state, decisions, next step.
 // MODULE 6 — It is also a *bounded* agent loop: draft → check → (redraft at most MAX_ATTEMPTS).
 // ─────────────────────────────────────────────────────────────
-const REQUIRED = ["## Goal", "## Current state", "## Decisions", "## Next step"];
-const MAX_WORDS = 250;
-const MAX_ATTEMPTS = 2;
+import { checkNote, MAX_ATTEMPTS, MAX_WORDS } from "./handoff-rules";
 
 const HandoffState = Annotation.Root({
   transcript: Annotation<string>,
@@ -66,10 +64,9 @@ export function buildHandoffGraph(keys: Keys) {
 
   // Free, deterministic check — no LLM needed to verify structure.
   const check = async (s: State) => {
-    const problems: string[] = [];
-    for (const h of REQUIRED) if (!s.note.toLowerCase().includes(h.toLowerCase())) problems.push(`missing "${h}"`);
-    const words = s.note.split(/\s+/).filter(Boolean).length;
-    if (words > MAX_WORDS) problems.push(`${words} words, limit is ${MAX_WORDS}`);
+    const problems = checkNote(s.note)
+      .filter((c) => !c.ok)
+      .map((c) => (c.detail ? `${c.label} (${c.detail})` : c.label));
     return { problems };
   };
 
