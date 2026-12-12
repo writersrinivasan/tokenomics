@@ -173,15 +173,31 @@ export default function RuntimeAgent() {
     return sum == null || c == null ? null : sum + c;
   }, 0);
   const noKeys = k.ready && k.connected.length === 0;
-  // Repos whose idea runs in the next request, for the repo map.
-  const activeRepos = new Set<string>([
-    "tiktoken", // the measure node always counts tokens
-    ...(tech.cache ? ["gptcache"] : []),
-    ...(tech.autoRoute ? ["langgraph"] : []),
-    ...(tech.toon ? ["toon"] : []),
-    ...(tech.compress ? ["llmlingua", "headroom"] : []),
-    ...(mode !== "normal" ? [mode] : []),
-  ]);
+  // ── Repo map (step 8) ──
+  const nextRepos = reposFor(tech, mode);
+  const lastRun = runs[0];
+  const lastRepos = lastRun ? reposFor(lastRun.tech, lastRun.mode) : null;
+  // What each repo did in the latest run. `applied` only lives for this visit; after a reload notes are generic.
+  const notes: Record<string, string> = {};
+  if (lastRun) {
+    const find = (prefix: string) => applied.find((a) => a.startsWith(prefix));
+    notes.tiktoken = report ? `counted ${Number(report.originalPromptTokens ?? 0).toLocaleString()} prompt tokens before sending` : "counted the prompt tokens";
+    if (lastRun.tech.cache)
+      notes.gptcache = lastRun.cacheHit ? "answered from cache — 0 model tokens!" : "no earlier answer yet — run the same request again for a cache hit";
+    if (lastRun.tech.autoRoute) notes.langgraph = find("LangGraph")?.replace("LangGraph routing: ", "sent it to the ") ?? "picked the model";
+    if (lastRun.tech.toon) notes.toon = find("TOON")?.replace("TOON: ", "") ?? "converts JSON when the request contains some";
+    if (lastRun.tech.compress) {
+      const c = find("Compression")?.replace("Compression: ", "") ?? "shortens prompts over the threshold";
+      notes.llmlingua = c;
+      notes.headroom = c;
+    }
+    if (lastRun.mode !== "normal") notes[lastRun.mode] = "told the model to keep the answer short";
+  }
+  const toggleRepo = (id: string) => {
+    const key = REPO_SWITCH[id];
+    if (key) setTech((t) => ({ ...t, [key]: !t[key] }));
+    else if (id === "caveman" || id === "ponytail") setMode((m) => (m === id ? "normal" : id));
+  };
 
   // ── Where is the user in the experiment? Drives the step bar and the "do this next" hint. ──
   const config = isBaseline(tech, mode) ? "baseline" : isOptimised(tech, mode) ? "optimised" : "custom";
@@ -449,7 +465,14 @@ export default function RuntimeAgent() {
       {/* STEP 7 */}
       <Comparison runs={runs} onClear={() => saveRuns([])} baseline={baselineRun} optimised={optimisedRun} highlight={guide.step === 7} />
 
-      <RepoMap active={activeRepos} />
+      <RepoMap
+        next={nextRepos}
+        last={lastRepos}
+        lastLabel={lastRun ? `${isBaseline(lastRun.tech, lastRun.mode) ? "⬜ Baseline" : "✨ with savings"} · ${lastRun.label}` : undefined}
+        notes={notes}
+        canToggle={(id) => id in REPO_SWITCH || id === "caveman" || id === "ponytail"}
+        onToggle={toggleRepo}
+      />
     </div>
   );
 }
@@ -656,4 +679,24 @@ function Phase({ letter, title, text }: { letter: string; title: string; text: s
       <span className="ml-2 hidden h-px flex-1 bg-white/20 md:block" />
     </div>
   );
+}
+
+// Which step-3 switch each in-app repo belongs to (output styles are handled separately).
+const REPO_SWITCH: Record<string, keyof Tech> = {
+  gptcache: "cache",
+  langgraph: "autoRoute",
+  toon: "toon",
+  llmlingua: "compress",
+  headroom: "compress",
+};
+
+function reposFor(t: Tech, m: Mode) {
+  return new Set<string>([
+    "tiktoken", // the measure node always counts tokens
+    ...(t.cache ? ["gptcache"] : []),
+    ...(t.autoRoute ? ["langgraph"] : []),
+    ...(t.toon ? ["toon"] : []),
+    ...(t.compress ? ["llmlingua", "headroom"] : []),
+    ...(m !== "normal" ? [m] : []),
+  ]);
 }
