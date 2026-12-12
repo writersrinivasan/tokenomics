@@ -80,8 +80,8 @@ export default function Advisor() {
   ];
 
   return (
-    <section className="glass p-5 space-y-4">
-      <Step n="🧭" title="Tool advisor — which repo fits which situation?">
+    <section id="step-9" className="glass scroll-mt-40 p-5 space-y-4">
+      <Step n={9} title="🧭 Tool advisor — which repo fits YOUR situation?">
         Describe a token problem (at build time or at run time). A LangGraph agent routes it to the best-fit open-source tools.
         It uses the keys from step 1.
       </Step>

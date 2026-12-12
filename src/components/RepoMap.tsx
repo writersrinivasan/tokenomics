@@ -1,6 +1,7 @@
 "use client";
 
 import { REPOS, repoById } from "@/lib/repos";
+import { Step } from "./LaneBadge";
 
 // Where each repo acts in the life of one request. Covers every repo in the catalog.
 const STAGES: { emoji: string; title: string; question: string; ids: string[] }[] = [
@@ -22,14 +23,13 @@ export default function RepoMap({ active }: { active: Set<string> }) {
   const wired = REPOS.filter((r) => r.inApp).length;
 
   return (
-    <section className="glass p-5">
+    <section id="step-8" className="glass scroll-mt-40 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-black">🗺️ All {REPOS.length} repos: where each one saves tokens on a request</h2>
-          <p className="mt-1 max-w-3xl text-sm text-white/75">
-            Read left to right: the journey of one request. Flip the switches in step 3 and watch the chips light up. Each
-            chip says what the repo claims. Hover for when to use it, and click to open the repo.
-          </p>
+        <div className="max-w-3xl">
+          <Step n={8} title={`🗺️ Which repos did the work? All ${REPOS.length}, on one request's journey`}>
+            Read left to right: the life of one request. 🟢 chips are the repos your current step-3 setting uses, so switch
+            between Baseline and Optimised and watch them light up. Hover a chip for when to use it; click to open the repo.
+          </Step>
         </div>
         <div className="rounded-2xl bg-gradient-to-br from-emerald-500/40 to-cyan-500/30 px-4 py-2 text-center">
           <div className="font-mono text-2xl font-black text-yellow-200">

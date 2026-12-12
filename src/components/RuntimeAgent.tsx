@@ -58,7 +58,7 @@ export default function RuntimeAgent() {
   const k = useKeys();
   const [small, setSmall] = useState("groq:llama-3.1-8b-instant");
   const [strong, setStrong] = useState("groq:llama-3.3-70b-versatile");
-  const [tech, setTech] = useState<Tech>(ALL_ON);
+  const [tech, setTech] = useState<Tech>(ALL_OFF); // start with Baseline: run 1 is the "before" picture
   const [mode, setMode] = useState<Mode>("normal");
   const [threshold, setThreshold] = useState(80);
   const [question, setQuestion] = useState(RUN_SAMPLES[0].text);
@@ -94,6 +94,7 @@ export default function RuntimeAgent() {
   }
 
   async function run() {
+    document.getElementById("step-5")?.scrollIntoView({ behavior: "smooth", block: "start" });
     setBusy(true);
     setVisited([]);
     setActive("cache_check");
@@ -182,10 +183,36 @@ export default function RuntimeAgent() {
     ...(mode !== "normal" ? [mode] : []),
   ]);
 
+  // ── Where is the user in the experiment? Drives the step bar and the "do this next" hint. ──
+  const config = isBaseline(tech, mode) ? "baseline" : isOptimised(tech, mode) ? "optimised" : "custom";
+  const hasKey = k.connected.length > 0;
+  const baselineRun = runs.find((r) => isBaseline(r.tech, r.mode));
+  const optimisedRun = runs.find((r) => !isBaseline(r.tech, r.mode));
+  const guide: { step: number; text: string } = !hasKey
+    ? { step: 1, text: "Paste one API key below (Groq has a free tier) and click Test." }
+    : !baselineRun
+      ? config === "baseline"
+        ? { step: 4, text: "Run 1 — Baseline. Pick the 📦 JSON data sample in step 4 and click Run. All savings are off: this is the “before” picture." }
+        : { step: 3, text: "Click ⬜ Baseline in step 3 first, so you have a “before” picture to compare against." }
+      : !optimisedRun
+        ? config === "baseline"
+          ? { step: 3, text: "Run 2 — Optimised. Click ✨ Optimised in step 3, keep the SAME sample, and run again." }
+          : { step: 4, text: "Run 2 — Optimised. Keep the same sample and click Run." }
+        : { step: 7, text: "Compare the two runs in step 7. Then see which repos did the work (step 8), or try another sample." };
+  const doneSteps = new Set<number>([
+    ...(hasKey ? [1, 2] : []),
+    ...(runs.length ? [3, 4, 5, 6] : []),
+    ...(baselineRun && optimisedRun ? [7] : []),
+  ]);
+
   return (
     <div className="space-y-5">
+      <StepBar guide={guide} done={doneSteps} />
+
+      <Phase letter="A" title="Set up — once" text="Connect a provider and choose models. You only do this the first time." />
+
       {/* STEP 1 */}
-      <section className="glass p-5">
+      <section id="step-1" className={`glass scroll-mt-40 p-5 ${guide.step === 1 ? "ring-2 ring-yellow-300" : ""}`}>
         <Step n={1} title="🔑 Add at least one API key">
           Any one provider works. Add two to mix them — e.g. a cheap Groq model routes, Claude or GPT answers the hard ones.
           Keys stay in this browser and go only with your own requests.
@@ -195,30 +222,55 @@ export default function RuntimeAgent() {
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div>
         {/* STEP 2 */}
-        <section className="glass p-5 space-y-3">
+        <section id="step-2" className="glass scroll-mt-40 p-5 space-y-3">
           <Step n={2} title="🧠 Pick a small and a strong model">
-            The small model does cheap jobs (routing, compressing). The strong model answers hard requests.
+            The small model does cheap jobs (routing, compressing). The strong model answers hard requests.{" "}
+            <b>Not sure? Keep the defaults</b> — they are picked for you when you add a key.
           </Step>
           <ModelPicker k={k} label="🪶 Small model" hint="router · compressor · simple tasks" value={small} onChange={setSmall} />
           <ModelPicker k={k} label="🏋️ Strong model" hint="complex tasks — or every task when Auto routing is off" value={strong} onChange={setStrong} />
-          <p className="text-[11px] text-white/50">Click “Test” on a key to load that provider&apos;s live model list.</p>
+          <p className="text-[11px] text-white/50">
+            If a model says “(add this provider&apos;s key)”, click <b>Test</b> on that key in step 1 to load its live model list.
+          </p>
         </section>
 
+      </div>
+
+      <Phase
+        letter="B"
+        title="Experiment — run the same request twice"
+        text="Run 1 with every saving switched OFF (Baseline). Run 2 with them ON (Optimised). Same request both times, so the only difference is the techniques."
+      />
+
+      <div>
         {/* STEP 3 */}
-        <section className="glass p-5">
-          <Step n={3} title="🎛️ Switch token-saving techniques on or off">
-            Each one comes from an open-source project. Run once with everything off, once with everything on, and compare.
+        <section id="step-3" className={`glass scroll-mt-40 p-5 ${guide.step === 3 ? "ring-2 ring-yellow-300" : ""}`}>
+          <Step n={3} title="🎛️ Choose: Baseline or Optimised">
+            Start with the two big buttons. Later, switch single techniques on and off to see what each one saves on its own.
           </Step>
-          <div className="mt-3 flex gap-2">
-            <button onClick={() => { setTech(ALL_OFF); setMode("normal"); }} className="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold hover:bg-white/20">
-              ⬜ Baseline (all off)
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <button
+              onClick={() => { setTech(ALL_OFF); setMode("normal"); }}
+              className={`rounded-xl p-3 text-left transition ${config === "baseline" ? "bg-white/25 ring-2 ring-white" : "bg-white/10 hover:bg-white/20"}`}
+            >
+              <span className="text-base font-black">⬜ Run 1 · Baseline</span>
+              <span className="block text-[11px] text-white/70">All savings off. The “before” picture.</span>
+              {baselineRun && <span className="block text-[10px] text-emerald-200">✓ done · {baselineRun.tokens.toLocaleString()} tokens</span>}
             </button>
-            <button onClick={() => { setTech(ALL_ON); setMode("ponytail"); }} className="rounded-lg bg-gradient-to-r from-pink-500 to-orange-400 px-3 py-1.5 text-xs font-bold">
-              ✨ Optimised (all on)
+            <button
+              onClick={() => { setTech(ALL_ON); setMode("ponytail"); }}
+              className={`rounded-xl p-3 text-left transition ${config === "optimised" ? "bg-gradient-to-r from-pink-500 to-orange-400 ring-2 ring-yellow-200" : "bg-gradient-to-r from-pink-500/30 to-orange-400/30 hover:from-pink-500/50"}`}
+            >
+              <span className="text-base font-black">✨ Run 2 · Optimised</span>
+              <span className="block text-[11px] text-white/80">All 4 techniques on + 🎀 Ponytail output.</span>
+              {optimisedRun && <span className="block text-[10px] text-emerald-100">✓ done · {optimisedRun.tokens.toLocaleString()} tokens</span>}
             </button>
           </div>
+          <p className="mt-4 text-xs font-bold uppercase tracking-wide text-white/60">
+            What “Optimised” switches on {config === "custom" && <span className="normal-case text-yellow-200">· you picked your own mix</span>}
+          </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {TECH_CARDS.map((c) => (
               <label key={c.key} className={`cursor-pointer rounded-xl p-3 ring-1 transition ${tech[c.key] ? "bg-emerald-500/15 ring-emerald-300/50" : "bg-black/25 ring-white/10"}`}>
@@ -240,7 +292,7 @@ export default function RuntimeAgent() {
             <p className="text-sm font-semibold">Compress prompts over <span className="text-yellow-300">{threshold}</span> tokens</p>
             <input type="range" min={20} max={600} step={10} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} className="w-full accent-pink-500" />
           </div>
-          <p className="mt-2 text-sm font-semibold">Output style</p>
+          <p className="mt-2 text-sm font-semibold">Output style <span className="font-normal text-white/50">— how long the answer is</span></p>
           <div className="mt-1 grid grid-cols-3 gap-2">
             {MODES.map((m) => (
               <button key={m.id} onClick={() => setMode(m.id)} className={`rounded-lg px-2 py-2 text-xs font-bold ${mode === m.id ? "bg-gradient-to-r from-pink-500 to-orange-400" : "bg-white/10"}`}>
@@ -253,13 +305,11 @@ export default function RuntimeAgent() {
         </section>
       </div>
 
-      <RepoMap active={activeRepos} />
-
       {/* STEP 4 */}
-      <section className="glass p-5">
+      <section id="step-4" className={`glass scroll-mt-40 p-5 ${guide.step === 4 ? "ring-2 ring-yellow-300" : ""}`}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <Step n={4} title="✍️ Send a request to your agent">
-            Pick a sample — each one shows off a technique — or type your own.
+            Pick a sample (each one shows off a technique) or type your own. <b>Keep the same one for Run 1 and Run 2.</b>
           </Step>
           <span className="rounded-full bg-black/40 px-3 py-1 font-mono text-xs">~{liveTokens.toLocaleString()} tokens</span>
         </div>
@@ -285,13 +335,21 @@ export default function RuntimeAgent() {
           disabled={busy || noKeys || !question.trim()}
           className="mt-3 w-full rounded-xl bg-gradient-to-r from-violet-500 via-pink-500 to-orange-400 py-3 text-lg font-black shadow-lg shadow-pink-500/30 transition hover:scale-[1.01] disabled:opacity-40"
         >
-          {busy ? "Agent running…" : noKeys ? "Add a key in step 1 to start" : "🚀 Run the agent"}
+          {busy
+            ? "Agent running…"
+            : noKeys
+              ? "Add a key in step 1 to start"
+              : config === "baseline"
+                ? "🚀 Run as ⬜ Baseline (savings off)"
+                : config === "optimised"
+                  ? "🚀 Run as ✨ Optimised (savings on)"
+                  : "🚀 Run with your own mix"}
         </button>
         {error && <p className="mt-3 rounded-lg bg-rose-500/20 p-3 text-sm text-rose-200">{error}</p>}
       </section>
 
       {/* STEP 5 */}
-      <section className="glass p-5">
+      <section id="step-5" className="glass scroll-mt-40 p-5">
         <Step n={5} title="🕸️ Watch the LangGraph pipeline">
           Each box is a node. Lit = ran. Dimmed = skipped by a conditional edge — skipped nodes cost nothing.
         </Step>
@@ -324,8 +382,10 @@ export default function RuntimeAgent() {
 
       {/* STEP 6 */}
       <div className="grid gap-5 md:grid-cols-2">
-        <section className="glass p-5">
-          <Step n={6} title="🧾 Read the bill for this request" />
+        <section id="step-6" className="glass scroll-mt-40 p-5">
+          <Step n={6} title="🧾 Read the bill for this request">
+            Orange = what you typed. Blue = what was actually sent after the savings. Pink = each model call and its price.
+          </Step>
           <div className="mt-3 space-y-3">
             <Bar label="Original prompt" value={Number(report?.originalPromptTokens ?? liveTokens)} max={Math.max(liveTokens, spent, 1)} color="from-amber-300 to-orange-500" />
             <Bar label="Prompt actually sent" value={Number(report?.finalPromptTokens ?? estimateTokens(workingPrompt || question))} max={Math.max(liveTokens, spent, 1)} color="from-cyan-400 to-blue-500" />
@@ -380,8 +440,16 @@ export default function RuntimeAgent() {
         </section>
       </div>
 
+      <Phase
+        letter="C"
+        title="Compare and choose"
+        text="See what the savings did, which open-source repo did the work, and which tools fit your own situation."
+      />
+
       {/* STEP 7 */}
-      <Comparison runs={runs} onClear={() => saveRuns([])} />
+      <Comparison runs={runs} onClear={() => saveRuns([])} baseline={baselineRun} optimised={optimisedRun} highlight={guide.step === 7} />
+
+      <RepoMap active={activeRepos} />
     </div>
   );
 }
@@ -400,7 +468,8 @@ function techIcons(t: Tech, mode: Mode) {
 }
 
 // MODULE 7 — compare runs: tokens, cost, model mix, cache hits and cost per SUCCESSFUL task.
-function Comparison({ runs, onClear }: { runs: Run[]; onClear: () => void }) {
+function Comparison({ runs, onClear, baseline, optimised, highlight }: { runs: Run[]; onClear: () => void; baseline?: Run; optimised?: Run; highlight: boolean }) {
+  const saved = baseline && optimised && baseline.tokens > 0 ? Math.round((1 - optimised.tokens / baseline.tokens) * 100) : null;
   const rated = runs.filter((r) => r.success != null);
   const wins = rated.filter((r) => r.success);
   const totalTok = runs.reduce((s, r) => s + r.tokens, 0);
@@ -408,14 +477,44 @@ function Comparison({ runs, onClear }: { runs: Run[]; onClear: () => void }) {
   const mix: Record<string, number> = {};
   for (const r of runs) mix[r.ranModel] = (mix[r.ranModel] ?? 0) + 1;
   return (
-    <section className="glass p-5">
+    <section id="step-7" className={`glass scroll-mt-40 p-5 ${highlight ? "ring-2 ring-yellow-300" : ""}`}>
       <div className="flex items-start justify-between gap-2">
         <Step n={7} title="📈 Compare runs (Module 7)">
           Baseline vs optimised, side by side. Rate answers so you can see tokens per <b>successful</b> task.
         </Step>
         {runs.length > 0 && <button onClick={onClear} className="text-xs text-white/50 underline">reset</button>}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+      {baseline && optimised ? (
+        <div className="mt-3 grid gap-2 text-center sm:grid-cols-3">
+          <div className="rounded-xl bg-white/10 p-3">
+            <div className="text-[11px] uppercase tracking-wide text-white/60">⬜ Baseline (latest)</div>
+            <div className="font-mono text-2xl font-black">{baseline.tokens.toLocaleString()}</div>
+            <div className="text-[10px] text-white/50">tokens · {baseline.label}</div>
+          </div>
+          <div className="rounded-xl bg-gradient-to-r from-pink-500/30 to-orange-400/30 p-3">
+            <div className="text-[11px] uppercase tracking-wide text-white/60">✨ With savings (latest)</div>
+            <div className="font-mono text-2xl font-black">{optimised.tokens.toLocaleString()}</div>
+            <div className="text-[10px] text-white/50">tokens · {optimised.label}</div>
+          </div>
+          <div className={`rounded-xl p-3 ${saved != null && saved > 0 ? "bg-emerald-500/30" : "bg-rose-500/20"}`}>
+            <div className="text-[11px] uppercase tracking-wide text-white/60">Difference</div>
+            <div className="font-mono text-2xl font-black text-yellow-200">{saved == null ? "–" : saved > 0 ? `−${saved}%` : `+${-saved}%`}</div>
+            <div className="text-[10px] text-white/60">
+              {baseline.label !== optimised.label
+                ? "⚠️ different samples — rerun both with the same one"
+                : saved != null && saved <= 0
+                  ? "Savings cost more here — the small-model steps cost more than they saved on this short request"
+                  : "same request, fewer tokens"}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 rounded-xl bg-black/30 p-3 text-sm text-white/70">
+          {baseline ? "✓ Baseline done. Now run ✨ Optimised with the same sample." : "Do ⬜ Run 1 and ✨ Run 2 first — the before/after headline appears here."}
+        </p>
+      )}
+      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-white/60">All runs</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
         <Stat label="Runs" value={runs.length} />
         <Stat label="Cache hits" value={`${cacheRate}%`} />
         <Stat label="Success" value={rated.length ? `${wins.length}/${rated.length}` : "–"} />
@@ -497,5 +596,64 @@ function RepoLink({ id, muted }: { id: string; muted?: boolean }) {
     >
       {r.name}
     </a>
+  );
+}
+
+const isBaseline = (t: Tech, m: Mode) => !t.cache && !t.autoRoute && !t.toon && !t.compress && m === "normal";
+const isOptimised = (t: Tech, m: Mode) => t.cache && t.autoRoute && t.toon && t.compress && m !== "normal";
+
+const BAR_STEPS: { n: number; label: string; phase: string }[] = [
+  { n: 1, label: "🔑 Key", phase: "A" },
+  { n: 2, label: "🧠 Models", phase: "A" },
+  { n: 3, label: "🎛️ Baseline / Optimised", phase: "B" },
+  { n: 4, label: "✍️ Request", phase: "B" },
+  { n: 5, label: "🕸️ Pipeline", phase: "B" },
+  { n: 6, label: "🧾 Bill", phase: "B" },
+  { n: 7, label: "📈 Compare", phase: "C" },
+  { n: 8, label: "🗺️ Repos", phase: "C" },
+  { n: 9, label: "🧭 Advisor", phase: "C" },
+];
+
+/** Sticky progress bar: where you are, what is done, and the single next action. */
+function StepBar({ guide, done }: { guide: { step: number; text: string }; done: Set<number> }) {
+  const go = (n: number) => document.getElementById(`step-${n}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  return (
+    <div className="sticky top-2 z-30 rounded-2xl bg-slate-950/85 p-3 ring-1 ring-white/15 backdrop-blur-md">
+      <div className="flex flex-wrap items-center gap-1">
+        {BAR_STEPS.map((s, i) => {
+          const isDone = done.has(s.n);
+          const isNext = guide.step === s.n;
+          return (
+            <div key={s.n} className="flex items-center gap-1">
+              {i > 0 && BAR_STEPS[i - 1].phase !== s.phase && <span className="mx-1 h-5 w-px bg-white/25" />}
+              <button
+                onClick={() => go(s.n)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                  isNext ? "animate-pulse bg-yellow-300 text-black" : isDone ? "bg-emerald-500/30 text-emerald-100" : "bg-white/10 text-white/70 hover:bg-white/20"
+                }`}
+              >
+                {isDone && !isNext ? "✓" : s.n} {s.label}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <button onClick={() => go(guide.step)} className="mt-2 block w-full rounded-xl bg-yellow-300/15 px-3 py-2 text-left text-sm ring-1 ring-yellow-300/50 hover:bg-yellow-300/25">
+        <b className="text-yellow-200">👉 Do this next (step {guide.step}):</b> {guide.text}
+      </button>
+    </div>
+  );
+}
+
+function Phase({ letter, title, text }: { letter: string; title: string; text: string }) {
+  return (
+    <div className="flex items-center gap-3 pt-3">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 text-lg font-black">{letter}</span>
+      <div>
+        <p className="text-lg font-black">Phase {letter} · {title}</p>
+        <p className="text-sm text-white/70">{text}</p>
+      </div>
+      <span className="ml-2 hidden h-px flex-1 bg-white/20 md:block" />
+    </div>
   );
 }
