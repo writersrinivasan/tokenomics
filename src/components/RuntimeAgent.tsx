@@ -9,6 +9,8 @@ import { estimateTokens, type Usage } from "@/lib/tokens";
 import { defaultSpecs, useKeys } from "@/lib/useKeys";
 import KeysPanel, { ModelPicker } from "./KeysPanel";
 import { Step } from "./LaneBadge";
+import RepoMap from "./RepoMap";
+import { repoById } from "@/lib/repos";
 
 type Mode = "normal" | "caveman" | "ponytail";
 type Tech = { cache: boolean; autoRoute: boolean; toon: boolean; compress: boolean };
@@ -35,17 +37,18 @@ const NODES: { id: NodeName; label: string; emoji: string; repo: string; cost: s
   { id: "audit", label: "Audit", emoji: "🧮", repo: "ccusage-style", cost: "free", color: "from-violet-400 to-indigo-500" },
 ];
 
-const TECH_CARDS: { key: keyof Tech; emoji: string; title: string; repo: string; what: string }[] = [
-  { key: "cache", emoji: "🗄️", title: "Cache answers", repo: "GPTCache", what: "Same request again → 0 tokens." },
-  { key: "autoRoute", emoji: "🔀", title: "Auto routing", repo: "LangGraph", what: "Small model decides: simple → small, complex → strong." },
-  { key: "toon", emoji: "🧾", title: "JSON → TOON", repo: "toon-format/toon", what: "Re-encode JSON data compactly. Free, no LLM." },
-  { key: "compress", emoji: "🗜️", title: "Compress long prompts", repo: "LLMLingua · Headroom", what: "Small model shortens prompts over the threshold." },
+// repos: what runs in this app. alsoSee: other repos with the same idea (see the repo map).
+const TECH_CARDS: { key: keyof Tech; emoji: string; title: string; repos: string[]; alsoSee: string[]; what: string }[] = [
+  { key: "cache", emoji: "🗄️", title: "Cache answers", repos: ["gptcache"], alsoSee: [], what: "Same request again → 0 tokens." },
+  { key: "autoRoute", emoji: "🔀", title: "Auto routing", repos: ["langgraph"], alsoSee: [], what: "Small model decides: simple → small, complex → strong." },
+  { key: "toon", emoji: "🧾", title: "JSON → TOON", repos: ["toon"], alsoSee: ["headroom"], what: "Re-encode JSON data compactly. Free, no LLM." },
+  { key: "compress", emoji: "🗜️", title: "Compress long prompts", repos: ["llmlingua", "headroom"], alsoSee: ["rtk"], what: "Small model shortens prompts over the threshold." },
 ];
 
-const MODES: { id: Mode; label: string; repo: string }[] = [
-  { id: "normal", label: "😐 Normal", repo: "baseline" },
-  { id: "caveman", label: "🦴 Caveman", repo: "JuliusBrussee/caveman" },
-  { id: "ponytail", label: "🎀 Ponytail", repo: "DietrichGebert/ponytail" },
+const MODES: { id: Mode; label: string; repo: string; claim: string }[] = [
+  { id: "normal", label: "😐 Normal", repo: "baseline", claim: "no output limits" },
+  { id: "caveman", label: "🦴 Caveman", repo: "JuliusBrussee/caveman", claim: "terse prose · ~65–75% fewer output tokens" },
+  { id: "ponytail", label: "🎀 Ponytail", repo: "DietrichGebert/ponytail", claim: "only the code needed · −45% tokens" },
 ];
 
 const ALL_OFF: Tech = { cache: false, autoRoute: false, toon: false, compress: false };
@@ -169,6 +172,15 @@ export default function RuntimeAgent() {
     return sum == null || c == null ? null : sum + c;
   }, 0);
   const noKeys = k.ready && k.connected.length === 0;
+  // Repos whose idea runs in the next request, for the repo map.
+  const activeRepos = new Set<string>([
+    "tiktoken", // the measure node always counts tokens
+    ...(tech.cache ? ["gptcache"] : []),
+    ...(tech.autoRoute ? ["langgraph"] : []),
+    ...(tech.toon ? ["toon"] : []),
+    ...(tech.compress ? ["llmlingua", "headroom"] : []),
+    ...(mode !== "normal" ? [mode] : []),
+  ]);
 
   return (
     <div className="space-y-5">
@@ -215,7 +227,12 @@ export default function RuntimeAgent() {
                   <span className="text-sm font-bold">{c.emoji} {c.title}</span>
                 </div>
                 <p className="mt-1 text-[11px] text-white/65">{c.what}</p>
-                <p className="mt-0.5 text-[10px] font-semibold text-yellow-200/90">from {c.repo}</p>
+                <p className="mt-1 flex flex-wrap items-center gap-1 text-[10px]">
+                  <span className="text-white/50">runs:</span>
+                  {c.repos.map((id) => <RepoLink key={id} id={id} />)}
+                  {c.alsoSee.length > 0 && <span className="ml-1 text-white/50">same idea:</span>}
+                  {c.alsoSee.map((id) => <RepoLink key={id} id={id} muted />)}
+                </p>
               </label>
             ))}
           </div>
@@ -229,11 +246,14 @@ export default function RuntimeAgent() {
               <button key={m.id} onClick={() => setMode(m.id)} className={`rounded-lg px-2 py-2 text-xs font-bold ${mode === m.id ? "bg-gradient-to-r from-pink-500 to-orange-400" : "bg-white/10"}`}>
                 {m.label}
                 <span className="block text-[9px] font-normal opacity-80">{m.repo}</span>
+                <span className="block text-[9px] font-normal text-yellow-100/80">{m.claim}</span>
               </button>
             ))}
           </div>
         </section>
       </div>
+
+      <RepoMap active={activeRepos} />
 
       {/* STEP 4 */}
       <section className="glass p-5">
@@ -460,5 +480,22 @@ function Bar(props: { label: string; value: number; max: number; color: string }
         <div className={`h-full rounded-full bg-gradient-to-r ${props.color} transition-all`} style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+function RepoLink({ id, muted }: { id: string; muted?: boolean }) {
+  const r = repoById(id);
+  if (!r) return null;
+  return (
+    <a
+      href={r.url}
+      target="_blank"
+      rel="noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      title={`${r.what}\n\n${r.claim}`}
+      className={`rounded px-1.5 py-0.5 font-semibold underline-offset-2 hover:underline ${muted ? "bg-sky-500/15 text-sky-100" : "bg-yellow-300/15 text-yellow-200"}`}
+    >
+      {r.name}
+    </a>
   );
 }
