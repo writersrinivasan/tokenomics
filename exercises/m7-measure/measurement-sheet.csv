@@ -1,0 +1,12 @@
+task,approach,model_that_ran,turns,input_tokens,cached_tokens,output_tokens,ai_credits,tests_passed_first_time,notes
+TASK S,vague prompt,,,,,,,,
+TASK S,targeted prompt,,,,,,,,
+TASK M,Auto,,,,,,,,
+TASK M,strong model,,,,,,,,
+TASK M,small model,,,,,,,,
+TASK L,Auto,,,,,,,,
+TASK L,strong model,,,,,,,,
+TASK L,small model,,,,,,,,
+Long session,keep going (auto-compaction),,,,,,,,
+Long session,/compact at a natural break,,,,,,,,
+Long session,new chat + handoff note,,,,,,,,

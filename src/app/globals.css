@@ -1,26 +1,38 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  color: #f8f7ff;
+  background:
+    radial-gradient(60rem 40rem at 10% -10%, #7c3aed 0%, transparent 60%),
+    radial-gradient(50rem 40rem at 100% 0%, #ec4899 0%, transparent 55%),
+    radial-gradient(50rem 40rem at 50% 120%, #f97316 0%, transparent 55%),
+    radial-gradient(40rem 30rem at 0% 100%, #06b6d4 0%, transparent 60%),
+    #0b0820;
+  background-attachment: fixed;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.glass {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  border-radius: 1.25rem;
 }
+
+.rainbow-text {
+  background: linear-gradient(90deg, #fde047, #fb7185, #c084fc, #22d3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.7); }
+  100% { box-shadow: 0 0 0 14px rgba(253, 224, 71, 0); }
+}
+.node-active { animation: pulse-ring 1s ease-out infinite; }

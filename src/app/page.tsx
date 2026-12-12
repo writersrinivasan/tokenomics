@@ -1,69 +1,141 @@
-import Image from "next/image";
+import Link from "next/link";
+import LaneBadge from "@/components/LaneBadge";
+import { SESSIONS } from "@/lib/agenda";
+import { LANES } from "@/lib/lanes";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="space-y-6">
+      {/* HERO */}
+      <section className="glass p-7">
+        <p className="text-sm font-bold text-pink-200">3-hour hands-on course · GitHub Copilot · 7 modules</p>
+        <h1 className="mt-1 text-4xl sm:text-5xl font-black leading-tight">
+          Tokenomics: <span className="rainbow-text">Token Efficiency</span> for Coding Agents
+        </h1>
+        <p className="mt-3 max-w-3xl text-lg text-white/80">
+          AI work has <b>two token bills</b>. One you pay while you <b>build</b> with a coding agent. The other you pay
+          every time the agent you built <b>runs</b>. Today you learn to see both, cut both, and prove it.
+        </p>
+      </section>
+
+      {/* TWO BILLS */}
+      <section className="grid gap-5 md:grid-cols-2">
+        {(["build", "run"] as const).map((lane) => {
+          const l = LANES[lane];
+          return (
+            <div key={lane} className={`rounded-3xl bg-gradient-to-br ${l.color} p-[2px]`}>
+              <div className="h-full rounded-3xl bg-[#140f2e]/92 p-6">
+                <div className="text-4xl">{l.emoji}</div>
+                <h2 className="mt-2 text-2xl font-black">{l.name}</h2>
+                <dl className="mt-4 space-y-3 text-sm">
+                  <Row k="Who spends them" v={l.who} />
+                  <Row k="Who pays" v={l.paidBy} />
+                  <Row k="When" v={l.when} />
+                  <Row k="Levers you control" v={l.levers} />
+                </dl>
+                <div className="mt-5 rounded-xl bg-white/5 p-3 text-xs text-white/70">
+                  {lane === "build" ? (
+                    <>
+                      <b>Example:</b> you ask Copilot to fix a failing test. It sends its system prompt, tool and MCP definitions,
+                      AGENTS.md, the chat history and a 2,000-line test log — <b>on every turn</b>.
+                    </>
+                  ) : (
+                    <>
+                      <b>Example:</b> your support agent answers 50,000 questions a month. Each one sends a prompt plus a JSON
+                      order table to GPT or Claude. Every token is multiplied by 50,000.
+                    </>
+                  )}
+                </div>
+                <p className="mt-4 text-sm font-bold">
+                  In this app:{" "}
+                  {lane === "build" ? (
+                    <>
+                      <Link className="underline" href="/xray">🔬 X-ray</Link> · <Link className="underline" href="/handoff">🤝 Handoff</Link>
+                    </>
+                  ) : (
+                    <Link className="underline" href="/routing">⚙️ Run-time agent &amp; 🧭 Tool advisor</Link>
+                  )}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* AGENDA */}
+      <section className="glass p-6">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-2xl font-black">🗓️ Agenda — 3 hours</h2>
+          <div className="flex gap-2 text-xs">
+            <LaneBadge lane="build" long /> <LaneBadge lane="run" long /> <LaneBadge lane="both" long />
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          {SESSIONS.map((s, si) => (
+            <div key={s.name} className="rounded-2xl bg-black/25 p-4 ring-1 ring-white/10">
+              <h3 className="text-lg font-black">
+                <span className={si === 0 ? "text-sky-300" : "text-pink-300"}>{s.name}</span>
+              </h3>
+              <p className="text-xs text-white/60">{s.theme}</p>
+              <ol className="mt-3 space-y-2">
+                {s.items.map((it) => (
+                  <li key={it.time} className="flex gap-3 rounded-xl bg-white/5 p-3">
+                    <span className="w-11 shrink-0 font-mono text-sm font-bold text-yellow-200">{it.time}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold">{it.title}</span>
+                        {it.lane && <LaneBadge lane={it.lane} />}
+                        {it.handsOn && <span className="rounded-full bg-lime-400/20 px-2 py-0.5 text-[10px] font-bold text-lime-200">✋ hands-on</span>}
+                      </div>
+                      <p className="mt-0.5 text-xs text-white/70">{it.doing}</p>
+                      {it.page && (
+                        <Link href={it.page.href} className="mt-1 inline-block text-xs font-semibold text-cyan-200 underline">
+                          Open {it.page.label} →
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
         </div>
-      </main>
+      </section>
+
+      {/* HOW TO USE */}
+      <section className="glass p-6">
+        <h2 className="text-2xl font-black">🧭 How to use this app</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { n: 1, t: "🔬 X-ray", d: "No key needed. See what a coding agent sends every turn and what it costs.", lane: "build" as const, href: "/xray" },
+            { n: 2, t: "⚙️ Run-time agent", d: "Add a Groq, OpenAI or Anthropic key. Switch techniques on and off; compare the bill.", lane: "run" as const, href: "/routing" },
+            { n: 3, t: "🤝 Handoff", d: "Turn a long coding session into a short handoff note for a fresh chat.", lane: "build" as const, href: "/handoff" },
+            { n: 4, t: "🧰 Toolbox", d: "Pick your situation; get the best-fit open-source tool, for either bill.", lane: "both" as const, href: "/resources" },
+          ].map((c) => (
+            <Link key={c.n} href={c.href} className="rounded-2xl bg-black/25 p-4 ring-1 ring-white/10 transition hover:-translate-y-1 hover:bg-white/10">
+              <div className="flex items-center justify-between">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-orange-400 font-black">{c.n}</span>
+                <LaneBadge lane={c.lane} />
+              </div>
+              <h3 className="mt-3 font-bold">{c.t}</h3>
+              <p className="mt-1 text-xs text-white/70">{c.d}</p>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-4 text-xs text-white/55">
+          Hands-on exercises for GitHub Copilot live in the repo&apos;s <code>exercises/</code> folder — run{" "}
+          <code>npm run exercises</code> to see the 4 failing tests you will fix.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function Row({ k, v }: { k: string; v: string }) {
+  return (
+    <div>
+      <dt className="text-[11px] font-bold uppercase tracking-wide text-white/50">{k}</dt>
+      <dd className="text-white/90">{v}</dd>
     </div>
   );
 }
