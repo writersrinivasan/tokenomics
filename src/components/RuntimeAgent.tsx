@@ -47,7 +47,7 @@ const TECH_CARDS: { key: keyof Tech; emoji: string; title: string; repos: string
 
 const MODES: { id: Mode; label: string; repo: string; claim: string }[] = [
   { id: "normal", label: "😐 Normal", repo: "baseline", claim: "no output limits" },
-  { id: "caveman", label: "🦴 Caveman", repo: "JuliusBrussee/caveman", claim: "terse prose · ~65–75% fewer output tokens" },
+  { id: "caveman", label: "🦴 Caveman", repo: "JuliusBrussee/caveman", claim: "terse prose · /ultracave ~35% shorter than “be concise”" },
   { id: "ponytail", label: "🎀 Ponytail", repo: "DietrichGebert/ponytail", claim: "only the code needed · −45% tokens" },
 ];
 

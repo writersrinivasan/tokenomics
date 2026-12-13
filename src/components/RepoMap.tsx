@@ -2,22 +2,9 @@
 
 import { useState } from "react";
 import { REPOS, repoById } from "@/lib/repos";
+import { STAGES } from "@/lib/stages";
 import { Step } from "./LaneBadge";
 
-// Where each repo acts in the life of one request. Covers every repo in the catalog.
-const STAGES: { emoji: string; title: string; question: string; ids: string[] }[] = [
-  {
-    emoji: "🧭",
-    title: "Context & memory",
-    question: "What does the agent know before it starts?",
-    ids: ["graphify", "serena", "claude-context", "repomix", "awesome-copilot", "memory-setup", "claudesidian", "claude-obsidian"],
-  },
-  { emoji: "🗄️", title: "Cache", question: "Have we answered this before?", ids: ["gptcache"] },
-  { emoji: "🔀", title: "Route", question: "Which model is cheap enough?", ids: ["langgraph"] },
-  { emoji: "📥", title: "Shrink the input", question: "Can we send fewer tokens?", ids: ["toon", "llmlingua", "headroom", "rtk"] },
-  { emoji: "📤", title: "Shrink the output", question: "Can the answer be shorter?", ids: ["caveman", "ponytail"] },
-  { emoji: "📏", title: "Measure", question: "What did it cost?", ids: ["tiktoken", "ccusage", "tokless"] },
-];
 
 type View = "last" | "next";
 
@@ -50,7 +37,7 @@ export default function RepoMap(props: {
       <div className="mt-4 grid gap-2 md:grid-cols-3">
         <HowTo n="①" title="Look" text="🟢 green cards = repos that saved tokens in the run you picked below. Read what each one did." />
         <HowTo n="②" title="Try one" text="Click a ⚪ white card to switch that technique ON (click a green one to switch it off). Then Run again in step 4 and compare in step 7." />
-        <HowTo n="③" title="Take home" text="🛠️ blue cards don't run here — they work inside Copilot / your IDE. Open them with ↗ and note the ones that fit your team." />
+        <HowTo n="③" title="Take home" text="🛠️ blue cards don't run here — they work inside Copilot / your IDE. Open the 📘 manual for step-by-step setup, or ↗ for GitHub." />
       </div>
 
       {/* VIEW SWITCH */}
@@ -127,6 +114,16 @@ export default function RepoMap(props: {
                         aria-label={`Open ${r.name} on GitHub`}
                       >
                         ↗
+                      </a>
+                      <a
+                        href={`/manuals/${id}`}
+                        target="_blank"
+                        onClick={(e) => e.stopPropagation()}
+                        className="shrink-0 rounded px-1 text-[10px] text-white/60 hover:bg-white/20 hover:text-white"
+                        aria-label={`${r.name} step-by-step manual`}
+                        title="Step-by-step manual"
+                      >
+                        📘
                       </a>
                     </div>
                     <div className="mt-0.5 text-[10px] leading-tight text-yellow-200/90">{r.claim}</div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { repoById, SITUATIONS } from "@/lib/repos";
 import LaneBadge, { Step } from "./LaneBadge";
@@ -38,6 +39,12 @@ export default function SituationFinder() {
           </div>
           <h3 className="mt-2 text-lg font-black">{s.label}</h3>
           <p className="mt-1 text-sm text-yellow-200">Technique: {s.technique}</p>
+          <Link
+            href={`/usecases/${s.id}`}
+            className="mt-3 inline-block rounded-xl bg-gradient-to-r from-violet-500 via-pink-500 to-orange-400 px-4 py-2 text-sm font-black"
+          >
+            🧪 Do the lab for this situation: before vs after →
+          </Link>
           <ol className="mt-4 space-y-3">
             {s.repos.map((id, i) => {
               const r = repoById(id)!;
@@ -53,6 +60,9 @@ export default function SituationFinder() {
                   <p className="mt-0.5 text-xs text-white/60">⛔ <b>Skip when:</b> {r.notFor}</p>
                   {r.inApp && <p className="mt-0.5 text-xs text-cyan-200">👀 See it working: {r.inApp} on the ⚙️ Run-time agent page</p>}
                   <code className="mt-2 block rounded bg-black/40 px-2 py-1 text-[11px] text-cyan-200">{r.install}</code>
+                  <Link href={`/manuals/${id}`} className="mt-2 inline-block text-xs font-bold text-pink-200 underline">
+                    📘 Step-by-step manual →
+                  </Link>
                 </li>
               );
             })}

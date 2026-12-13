@@ -31,6 +31,8 @@ Needs Node.js 22.18+ (or 24).
 | 🤝 **Handoff** `/handoff` | 🛠️ | 4, 6 | Long session → handoff note (goal, state, decisions, next step) through a bounded draft → check loop |
 | ⚙️ **Run-time agent** `/routing` | ⚙️ | 2, 6, 7 | LangGraph pipeline: cache (GPTCache) → route (LangGraph) → measure (tiktoken) → TOON → compress (LLMLingua/Headroom) → respond (Caveman/Ponytail) → audit. Toggle each technique, then compare runs. Includes the 🧭 **Tool advisor**. |
 | 🧰 **Toolbox** `/resources` | both | 6 | Situation finder + 19 repos with "best for / skip when" |
+| 🧪 **Use-case labs** `/usecases` | both | all | 12 guided labs: before → apply one technique → after → compare, with a results board |
+| 📘 **Repo manuals** `/manuals` | both | all | Step-by-step manual per repo: install, check, measure, watch-outs |
 
 ## Workshop material
 - Hands-on guide: [workshop/LABS.md](workshop/LABS.md)

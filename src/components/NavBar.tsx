@@ -10,6 +10,8 @@ export const PAGES = [
   { href: "/routing", label: "Run-time agent", emoji: "⚙️", tag: "Modules 2 · 7", lane: "⚙️" },
   { href: "/handoff", label: "Handoff", emoji: "🤝", tag: "Module 4", lane: "🛠️" },
   { href: "/resources", label: "Toolbox", emoji: "🧰", tag: "Modules 5 · 6", lane: "🔁" },
+  { href: "/usecases", label: "Use-case labs", emoji: "🧪", tag: "before vs after", lane: "🔁" },
+  { href: "/manuals", label: "Repo manuals", emoji: "📘", tag: "step-by-step setup", lane: "🔁" },
 ];
 
 export function NavBar() {
@@ -17,7 +19,7 @@ export function NavBar() {
   return (
     <nav className="flex flex-wrap justify-end gap-2 text-sm font-semibold">
       {PAGES.map((p, i) => {
-        const here = path === p.href;
+        const here = p.href === "/" ? path === "/" : path === p.href || path.startsWith(p.href + "/");
         return (
           <Link
             key={p.href}

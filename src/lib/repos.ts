@@ -27,8 +27,8 @@ export const REPOS: Repo[] = [
     what: "Turns a codebase or docs folder into a knowledge graph the agent queries instead of grepping raw files.",
     bestFor: "Large or unfamiliar codebases where the agent keeps searching and reading many files.",
     notFor: "Small repos — building the graph costs more than it saves.",
-    claim: "~71x fewer tokens per query (project benchmark)",
-    install: "pip install graphifyy && graphify install",
+    claim: "0 LLM credits to build the code graph; 82% key-fact coverage vs 70.8% grep/read (project benchmark)",
+    install: "uv tool install graphifyy && graphify install --platform copilot",
   },
   {
     id: "serena",
@@ -40,7 +40,7 @@ export const REPOS: Repo[] = [
     bestFor: "Agents that open whole files just to change one function.",
     notFor: "Languages without a good language server.",
     claim: "Fewer whole-file reads",
-    install: "uvx --from git+https://github.com/oraios/serena serena start-mcp-server",
+    install: "uv tool install -p 3.13 serena-agent && serena init",
   },
   {
     id: "claude-context",
@@ -52,7 +52,7 @@ export const REPOS: Repo[] = [
     bestFor: "\"Where is X handled?\" questions across a big monorepo.",
     notFor: "Exact-name lookups — grep is cheaper.",
     claim: "Retrieval instead of full-repo context",
-    install: "See README (MCP server)",
+    install: "npx @zilliz/claude-context-mcp@latest (MCP; needs an OpenAI key + Zilliz Cloud)",
   },
   {
     id: "repomix",
@@ -76,7 +76,7 @@ export const REPOS: Repo[] = [
     bestFor: "Re-explaining the same project, decisions and conventions every session.",
     notFor: "One-off tasks.",
     claim: "Stop re-explaining your project",
-    install: "Follow the README",
+    install: "A guide, not a package: create the vault folders, then follow its steps",
   },
   {
     id: "claudesidian",
@@ -100,7 +100,7 @@ export const REPOS: Repo[] = [
     bestFor: "Long-running projects where knowledge should compound instead of being re-read.",
     notFor: "Short projects.",
     claim: "Compact, linked knowledge",
-    install: "Follow the README",
+    install: "claude plugin marketplace add AgriciDaniel/claude-obsidian && claude plugin install claude-obsidian@agricidaniel-claude-obsidian",
   },
   {
     id: "rtk",
@@ -112,7 +112,7 @@ export const REPOS: Repo[] = [
     bestFor: "Agents that run tests, builds and git commands and read the full output.",
     notFor: "Workflows with little terminal use.",
     claim: "60–90% on common CLI commands (project claim)",
-    install: "See README — single Rust binary",
+    install: "brew install rtk && rtk init -g --copilot",
   },
   {
     id: "headroom",
@@ -123,8 +123,8 @@ export const REPOS: Repo[] = [
     what: "Context compression layer: crushes JSON, code and logs; keeps originals retrievable.",
     bestFor: "Agents whose tool results (API JSON, logs) dominate the context.",
     notFor: "Short prompts — overhead outweighs savings.",
-    claim: "50–90% on tool outputs (project claim)",
-    install: "pip install headroom-ai",
+    claim: "Log dump 10,144 → 1,260 tokens, key line kept (project demo)",
+    install: "uv tool install --python 3.13 \"headroom-ai[all]\"  (agents)  ·  pip install headroom-ai  (apps)",
     inApp: "🗜️ Compress node",
   },
   {
@@ -163,7 +163,7 @@ export const REPOS: Repo[] = [
     bestFor: "Coding agents that over-build: extra abstractions, unrequested features, long explanations.",
     notFor: "Exploratory prototyping where breadth is the goal.",
     claim: "-45% tokens, -53% code (project benchmark)",
-    install: "Copy the skill into your agent's skills folder (see README)",
+    install: "copilot plugin marketplace add DietrichGebert/ponytail && copilot plugin install ponytail@ponytail",
     inApp: "🎀 Ponytail output style",
   },
   {
@@ -175,8 +175,8 @@ export const REPOS: Repo[] = [
     what: "Skill that makes the model answer in terse prose; caveman-compress also shrinks memory files.",
     bestFor: "Chatty answers and bloated instruction files (AGENTS.md, CLAUDE.md).",
     notFor: "Customer-facing text where tone matters.",
-    claim: "~65–75% fewer output tokens (project claim)",
-    install: "npx skills add JuliusBrussee/caveman",
+    claim: "/caveman ~3%, /ultracave ~35% shorter than “be concise” (project benchmark)",
+    install: "npx -y github:JuliusBrussee/caveman -- --only copilot --with-init",
     inApp: "🦴 Caveman output style",
   },
   {
@@ -240,7 +240,7 @@ export const REPOS: Repo[] = [
     bestFor: "Trying several build-time savers at once (RTK and friends).",
     notFor: "Copilot-only teams.",
     claim: "Bundles RTK and others",
-    install: "See README",
+    install: "curl -fsSL https://raw.githubusercontent.com/HoangP8/tokless/main/scripts/install.sh | bash",
   },
   {
     id: "awesome-copilot",
@@ -252,7 +252,7 @@ export const REPOS: Repo[] = [
     bestFor: "Starting points for short, focused instructions and skills — copy small, not everything.",
     notFor: "Installing in bulk — every skill description costs tokens on every turn.",
     claim: "Lean, reusable building blocks",
-    install: "Browse and copy single files",
+    install: "copilot plugin install <plugin-name>@awesome-copilot  ·  or copy single files",
   },
 ];
 

@@ -5,8 +5,10 @@ Repo: https://github.com/Graphify-Labs/graphify (requires Python 3.10+).
 
 ## Demo
 ```bash
-pip install graphifyy
-graphify install          # see the README for the current Copilot / VS Code integration steps
+uv tool install graphifyy            # or: pipx install graphifyy
+graphify install --platform copilot  # Copilot CLI  (VS Code Copilot Chat: graphify vscode install)
+# then, inside your agent, from the repo root:
+/graphify .
 # build the graph for this repo, then ask the same question two ways (see README for exact commands)
 ```
 
@@ -22,7 +24,7 @@ Question to ask both ways:
 
 Notes:
 - Graphify parses code without LLM calls. Docs, PDFs and images use LLM extraction, which **costs tokens once** when the graph is built.
-- Its "71x fewer tokens" headline comes from the project's own benchmark. Measure it on your repo.
+- Its README benchmark: 0 LLM credits to build the code graph, 82% key-fact coverage vs 70.8% for grep/read. Those are the project's own numbers — measure it on your repo.
 
 ## Subagents, bounded loops, short tool output
 - **Subagents** (Copilot CLI's built-in Explore and Task agents; custom agents in VS Code) work in **their own context window** and return a summary. Use them for broad searches so the main chat stays small.

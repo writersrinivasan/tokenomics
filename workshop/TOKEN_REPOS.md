@@ -18,7 +18,7 @@ Grouped by the layer they work on. Course modules in brackets.
 ## 1. Context — send less of the codebase [3, 6]
 | Repo | What it does | Claim |
 |---|---|---|
-| [Graphify](https://github.com/Graphify-Labs/graphify) | Turns a codebase or docs folder into a knowledge graph the agent queries instead of grepping files. `pip install graphifyy && graphify install` | ~71x fewer tokens per query |
+| [Graphify](https://github.com/Graphify-Labs/graphify) | Turns a codebase or docs folder into a knowledge graph the agent queries instead of grepping files. `uv tool install graphifyy && graphify install --platform copilot` | 0 LLM credits to build the code graph; 82% key-fact coverage vs 70.8% grep/read (project benchmark) |
 | [Serena](https://github.com/oraios/serena) | MCP server: symbol-level code navigation through language servers. Read a function, not a file. | fewer whole-file reads |
 | [Claude Context](https://github.com/zilliztech/claude-context) | Semantic code search MCP — retrieve only relevant chunks. | retrieval over full context |
 | [Repomix](https://github.com/yamadashy/repomix) | Packs a repo into one AI-friendly file, with token counts per file. `npx repomix` | shows what to cut |
@@ -35,7 +35,7 @@ Grouped by the layer they work on. Course modules in brackets.
 | Repo | What it does | Claim |
 |---|---|---|
 | [RTK](https://github.com/rtk-ai/rtk) | CLI proxy that trims noisy shell output before the model sees it. | 60–90% on common commands |
-| [Headroom](https://github.com/headroomlabs-ai/headroom) | Compresses JSON, code, logs; keeps originals retrievable. `pip install headroom-ai` | 50–90% on tool output |
+| [Headroom](https://github.com/headroomlabs-ai/headroom) | Compresses JSON, code, logs; keeps originals retrievable. `pip install headroom-ai` (apps) · `headroom wrap copilot` (agents) | Log dump 10,144 → 1,260 tokens (project demo) |
 | [TOON](https://github.com/toon-format/toon) | Token-Oriented Object Notation — compact lossless JSON replacement. | 30–60% vs JSON on uniform arrays |
 | [LLMLingua](https://github.com/microsoft/LLMLingua) | Microsoft Research prompt compression with a small model. | up to 20x |
 
@@ -43,7 +43,7 @@ Grouped by the layer they work on. Course modules in brackets.
 | Repo | What it does | Claim |
 |---|---|---|
 | [Ponytail](https://github.com/DietrichGebert/ponytail) | Skill: "laziest senior dev in the room" — writes only the code needed. | -45% tokens, -53% code |
-| [Caveman](https://github.com/JuliusBrussee/caveman) | Skill: terse caveman-speak; also compresses CLAUDE.md. `npx skills add JuliusBrussee/caveman` | ~65–75% fewer output tokens |
+| [Caveman](https://github.com/JuliusBrussee/caveman) | Skill: terse caveman-speak; also compresses CLAUDE.md. `npx -y github:JuliusBrussee/caveman -- --only copilot --with-init` | /caveman ~3%, /ultracave ~35% shorter than "be concise" (project benchmark) |
 
 ## 5. Cache — the cheapest token is the one you never send [1, 7]
 | Repo | What it does |
