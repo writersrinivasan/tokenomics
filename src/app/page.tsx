@@ -108,16 +108,17 @@ export default function Home() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { n: 0, t: "🧠 How LLMs think", d: "Watch next-token prediction, then 12 NLP building blocks with real use cases and live token savings.", lane: "both" as const, href: "/how-llms-think" },
+            { n: 0.5, t: "📡 Live prompt journey", d: "Watch one prompt travel through the backend — live meters, tools it searches, and the bill: unoptimised vs optimised.", lane: "both" as const, href: "/journey" },
             { n: 1, t: "🔬 X-ray", d: "No key needed. See what a coding agent sends every turn and what it costs.", lane: "build" as const, href: "/xray" },
             { n: 2, t: "⚙️ Run-time agent", d: "Add a Groq, OpenAI or Anthropic key. Switch techniques on and off; compare the bill.", lane: "run" as const, href: "/routing" },
             { n: 3, t: "🤝 Handoff", d: "Turn a long coding session into a short handoff note for a fresh chat.", lane: "build" as const, href: "/handoff" },
             { n: 4, t: "🧰 Toolbox", d: "Pick your situation; get the best-fit open-source tool, for either bill.", lane: "both" as const, href: "/resources" },
             { n: 5, t: "🧪 Use-case labs", d: "12 guided labs: measure before, apply one technique, measure after, compare.", lane: "both" as const, href: "/usecases" },
             { n: 6, t: "📘 Repo manuals", d: "Step-by-step setup for all 19 repos, with copyable commands and how to measure.", lane: "both" as const, href: "/manuals" },
-          ].map((c) => (
-            <Link key={c.n} href={c.href} className="rounded-2xl bg-black/25 p-4 ring-1 ring-white/10 transition hover:-translate-y-1 hover:bg-white/10">
+          ].map((c, i) => (
+            <Link key={c.href} href={c.href} className="rounded-2xl bg-black/25 p-4 ring-1 ring-white/10 transition hover:-translate-y-1 hover:bg-white/10">
               <div className="flex items-center justify-between">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-orange-400 font-black">{c.n + 1}</span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-orange-400 font-black">{i + 1}</span>
                 <LaneBadge lane={c.lane} />
               </div>
               <h3 className="mt-3 font-bold">{c.t}</h3>
