@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import DetailSkeleton from "@/components/DetailSkeleton";
 import { notFound } from "next/navigation";
 import CopyCode from "@/components/CopyCode";
 import LaneBadge from "@/components/LaneBadge";
@@ -6,11 +8,26 @@ import { MANUALS, manualById } from "@/lib/manuals";
 import { repoById } from "@/lib/repos";
 import { labById } from "@/lib/usecases";
 
+// The id is read inside <Suspense> so the shell (back link + skeleton) is shared by every link
+// and navigation stays instant (Next.js "URL data outside of Suspense" insight).
+export default function ManualPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <div className="space-y-5">
+      <Link href="/manuals" className="text-sm text-white/60 hover:text-white">
+        ← All repo manuals
+      </Link>
+      <Suspense fallback={<DetailSkeleton />}>
+        <ManualDetail params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
 export function generateStaticParams() {
   return MANUALS.map((m) => ({ id: m.id }));
 }
 
-export default async function ManualPage({ params }: { params: Promise<{ id: string }> }) {
+async function ManualDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const m = manualById(id);
   const r = repoById(id);
@@ -22,9 +39,6 @@ export default async function ManualPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="space-y-5">
-      <Link href="/manuals" className="text-sm text-white/60 hover:text-white">
-        ← All repo manuals
-      </Link>
 
       {/* HEADER */}
       <section className="glass p-6 space-y-4">

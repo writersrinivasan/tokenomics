@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import DetailSkeleton from "@/components/DetailSkeleton";
 import { notFound } from "next/navigation";
 import CopyCode from "@/components/CopyCode";
 import LabRecorder from "@/components/LabRecorder";
@@ -6,11 +8,26 @@ import LaneBadge from "@/components/LaneBadge";
 import { repoById } from "@/lib/repos";
 import { LABS, labById, type LabStep } from "@/lib/usecases";
 
+// The id is read inside <Suspense> so the shell (back link + skeleton) is shared by every link
+// and navigation stays instant (Next.js "URL data outside of Suspense" insight).
+export default function LabPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <div className="space-y-5">
+      <Link href="/usecases" className="text-sm text-white/60 hover:text-white">
+        ← All use-case labs
+      </Link>
+      <Suspense fallback={<DetailSkeleton />}>
+        <LabDetail params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
 export function generateStaticParams() {
   return LABS.map((l) => ({ id: l.id }));
 }
 
-export default async function LabPage({ params }: { params: Promise<{ id: string }> }) {
+async function LabDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const lab = labById(id);
   if (!lab) notFound();
@@ -27,9 +44,6 @@ export default async function LabPage({ params }: { params: Promise<{ id: string
 
   return (
     <div className="space-y-5">
-      <Link href="/usecases" className="text-sm text-white/60 hover:text-white">
-        ← All use-case labs
-      </Link>
 
       <section className="glass p-6 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
