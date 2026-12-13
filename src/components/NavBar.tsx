@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 // In the order the course uses them (see the agenda on the Overview page).
 export const PAGES = [
   { href: "/", label: "Overview", emoji: "🗓️", tag: "start here", lane: "" },
+  { href: "/how-llms-think", label: "How LLMs think", emoji: "🧠", tag: "Module 1 · foundations", lane: "🔁" },
   { href: "/xray", label: "X-ray", emoji: "🔬", tag: "Modules 1 · 3 · 5", lane: "🛠️" },
   { href: "/routing", label: "Run-time agent", emoji: "⚙️", tag: "Modules 2 · 7", lane: "⚙️" },
   { href: "/handoff", label: "Handoff", emoji: "🤝", tag: "Module 4", lane: "🛠️" },

@@ -15,7 +15,7 @@ export const SESSIONS: { name: string; theme: string; items: AgendaItem[] }[] = 
     theme: "Understand where build-time tokens go, and steer them",
     items: [
       { time: "0:00", title: "Opening: the two token bills", lane: null, doing: "Live: /context on an empty session. Build-time vs run-time explained.", page: { href: "/", label: "Overview" }, handsOn: false },
-      { time: "0:08", title: "Module 1 · Tokens and where they go", lane: "build", doing: "Tokenizer: prose vs code vs logs vs lockfiles. Inspect what Copilot sends every turn.", page: { href: "/xray", label: "🔬 X-ray" }, handsOn: true },
+      { time: "0:08", title: "Module 1 · Tokens and where they go", lane: "build", doing: "How an LLM predicts the next token and why that sets the price. Tokenizer: prose vs code vs logs vs lockfiles. Then 🔬 X-ray: what Copilot sends every turn.", page: { href: "/how-llms-think", label: "🧠 How LLMs think" }, handsOn: true },
       { time: "0:35", title: "Module 2 · Automatic model routing", lane: "both", doing: "Same tasks with Auto, a strong and a small model in Copilot — then see routing inside a run-time agent.", page: { href: "/routing", label: "⚙️ Run-time agent" }, handsOn: true },
       { time: "1:00", title: "Module 3 · Prompting and context engineering", lane: "build", doing: "Vague vs targeted prompts, lean AGENTS.md, filter a 71 KB log to 180 characters.", page: { href: "/xray", label: "🔬 X-ray" }, handsOn: true },
       { time: "1:27", title: "Recap: one change you'll make on Monday", lane: null, doing: "Everyone writes one habit down.", handsOn: false },
