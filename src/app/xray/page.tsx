@@ -8,7 +8,7 @@ const WORDS = [
   { term: "Fixed overhead", def: "What Copilot sends with every message before your words: its rules, tool lists, your AGENTS.md." },
   { term: "History", def: "The whole chat so far. The model has no memory, so it is re-sent every message." },
   { term: "Compaction", def: "Copilot replacing a long history with a summary. Saves tokens, can lose details." },
-  { term: "Prompt cache", def: "If the start of a message is unchanged, the provider re-uses it at a big discount." },
+  { term: "Prompt cache", def: "If a message starts exactly like the last one, the provider re-uses that part at 5–10% of the price. Step 7 explains it." },
   { term: "AI credits", def: "How Copilot bills usage. 1 credit = $0.01; the cost depends on the model and tokens." },
 ];
 
@@ -34,11 +34,12 @@ export default function XRayPage() {
             </p>
           </div>
           <div className="rounded-2xl bg-black/25 p-4">
-            <h2 className="font-black">❓ Three questions this page answers</h2>
+            <h2 className="font-black">❓ Four questions this page answers</h2>
             <ol className="mt-1 space-y-1 text-sm text-white/80">
               <li><b>1.</b> Why do code, logs and lockfiles cost more than plain English? <span className="text-white/50">(step 1)</span></li>
               <li><b>2.</b> What does Copilot send before I&apos;ve typed anything? <span className="text-white/50">(steps 2–4)</span></li>
-              <li><b>3.</b> How does a long chat grow, what does it cost, and what should I cut first? <span className="text-white/50">(steps 5–7)</span></li>
+              <li><b>3.</b> How does a long chat grow, what does it cost, and what should I cut first? <span className="text-white/50">(steps 5–6)</span></li>
+              <li><b>4.</b> Why is re-sending everything not as expensive as it sounds — and what silently breaks that? <span className="text-white/50">(step 7: prompt cache)</span></li>
             </ol>
           </div>
         </div>

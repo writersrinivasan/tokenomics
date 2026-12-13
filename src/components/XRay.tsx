@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SAMPLES } from "@/lib/samples";
 import { Step } from "./LaneBadge";
+import PromptCache from "./PromptCache";
 
 type Encoder = { encode: (t: string) => number[]; decode: (ids: number[]) => string };
 
@@ -351,7 +352,7 @@ export default function XRay() {
               <Layer name="Summary size after compaction" who="Copilot" what="What the history shrinks to.">
                 <Slider value={p.summary} set={set("summary")} max={15000} step={500} />
               </Layer>
-              <Layer name="Prompt-cache hit rate" who="Provider" what="The unchanged start of each message is re-used at a big discount.">
+              <Layer name="Prompt-cache hit rate" who="Provider" what="Share of each message re-used from the prompt cache at a big discount. Explained in step 7 below.">
                 <Slider value={p.cacheRate} set={set("cacheRate")} max={100} step={5} suffix="%" />
               </Layer>
               <p className="text-[11px] text-white/55">Example rates in AI credits per 1M tokens (1 credit = $0.01). Hover a model in Copilot&apos;s picker for real rates.</p>
@@ -453,9 +454,22 @@ export default function XRay() {
         </div>
       </div>
 
-      {/* ── STEP 7: REAL COPILOT ── */}
+      {/* ── STEP 7: PROMPT CACHE ── */}
+      <PromptCache
+        tools={p.builtinTools + f.mcp}
+        system={p.systemPrompt}
+        instructions={p.instructions + f.skills}
+        perTurn={p.perTurn}
+        cacheRate={p.cacheRate}
+        cached={sim.cached}
+        uncached={sim.uncached}
+        rateIn={p.rateIn}
+        rateCached={p.rateCached}
+      />
+
+      {/* ── STEP 8: REAL COPILOT ── */}
       <section className="glass p-5">
-        <Step n={7} title="🩻 Now X-ray your real Copilot">
+        <Step n={8} title="🩻 Now X-ray your real Copilot">
           This page uses example sizes. Here is how to see the real numbers, and how they map to the slices above.
         </Step>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
