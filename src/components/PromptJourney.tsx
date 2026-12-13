@@ -23,7 +23,32 @@ const NODES: Record<NodeId, { x: number; y: number; label: string; emoji: string
 const MAIN: [NodeId, NodeId][] = [["you", "client"], ["client", "net"], ["net", "gateway"], ["gateway", "cache"], ["gateway", "tokenizer"], ["cache", "gpu"], ["tokenizer", "gpu"], ["gpu", "answer"]];
 const SIDE: NodeId[] = ["terminal", "files", "db", "mcp", "vectordb", "local"];
 
-const animMs = (s: JStep) => Math.min(4200, Math.max(650, s.secs * 900));
+const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+/** Presenter pace: every stage stays on screen long enough to read it aloud (~3 words/s). */
+const animMs = (s: JStep) => Math.max(Math.min(4200, Math.max(650, s.secs * 900)), 3000, words(`${s.title} ${s.detail}`) * 300);
+
+/** Turn a stage's on-screen text into something a speech engine reads naturally. */
+function narration(s: JStep) {
+  return `${s.title}. ${s.detail}`
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "")
+    .replace(/(\d+)\/(\d+)/g, "$1 of $2")
+    .replace(/→/g, " to ")
+    .replace(/~/g, "about ")
+    .replace(/(\d)×/g, "$1 times")
+    .replace(/×/g, " times ")
+    .replace(/#(\d)/g, "number $1")
+    .replace(/\.ts\b/g, " dot T S")
+    .replace(/\.md\b/g, " dot M D")
+    .replace(/\bRAG\b/g, "rag")
+    .replace(/[“”"`]/g, "")
+    .replace(/\s*—\s*/g, ", ")
+    .replace(/:\s*\+\s*/g, ": adding ")
+    .replace(/\s\+\s/g, " and ")
+    .replace(/([?!.]),/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+const speechOK = () => typeof window !== "undefined" && "speechSynthesis" in window;
 const HIST = 140;
 /** Deterministic 0..1 jitter so the meters look alive without impure Math.random(). */
 const wobble = (k: number) => {
@@ -50,15 +75,71 @@ export default function PromptJourney() {
   const [sim, setSim] = useState<Sim>(() => fresh(`[00:00.00] ${steps[0].log}`));
   const [runs, setRuns] = useState<Run[]>([]);
   const logRef = useRef<HTMLDivElement>(null);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [voiceName, setVoiceName] = useState("");
+  const [speaking, setSpeaking] = useState(false);
+  const speakingRef = useRef(false); // read inside the animation interval
+  const spokenRef = useRef<string | null>(null);
+  const manualRef = useRef(false);
+  const speechId = useRef(0);
+
+  function stopVoice() {
+    speechId.current++;
+    if (speechOK()) window.speechSynthesis.cancel();
+    speakingRef.current = false;
+    setSpeaking(false);
+  }
+
+  function say(text: string) {
+    if (!speechOK()) return;
+    const id = ++speechId.current;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voices.find((x) => x.name === voiceName);
+    if (v) u.voice = v;
+    u.rate = speed <= 0.5 ? 0.85 : speed >= 4 ? 1.5 : speed >= 2 ? 1.25 : 1;
+    const release = () => {
+      if (id !== speechId.current) return;
+      setSpeaking(false);
+      // A short breath before the next stage.
+      setTimeout(() => { if (id === speechId.current) speakingRef.current = false; }, 700);
+    };
+    u.onend = release;
+    u.onerror = release;
+    speakingRef.current = true;
+    setSpeaking(true);
+    window.speechSynthesis.speak(u);
+    // Safety net: some engines never fire onend.
+    setTimeout(release, Math.max(8000, words(text) * 650) / u.rate);
+  }
+
+  // Load the browser's voices (they arrive asynchronously in Chrome).
+  useEffect(() => {
+    if (!speechOK()) return;
+    const load = () => {
+      const en = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en"));
+      setVoices(en);
+      setVoiceName((cur) => cur || (en.find((v) => /Google US English|Samantha|Microsoft (Aria|Jenny)|Daniel/.test(v.name)) ?? en.find((v) => v.default) ?? en[0])?.name || "");
+    };
+    load();
+    window.speechSynthesis.addEventListener("voiceschanged", load);
+    return () => {
+      window.speechSynthesis.removeEventListener("voiceschanged", load);
+      window.speechSynthesis.cancel();
+    };
+  }, []);
 
   function reset(sc = scenario, m = mode) {
     const s = buildScript(sc, m);
     setSim(fresh(`[00:00.00] ${s.steps[0].log}`));
     setPlaying(false);
+    stopVoice();
+    spokenRef.current = null;
   }
 
   // Advance the simulation by dt milliseconds of animation time.
-  function advance(s: Sim, dt: number): Sim {
+  function advance(s: Sim, dt: number, hold = false): Sim {
     if (s.done) return s;
     const step = steps[s.idx];
     const dur = animMs(step);
@@ -72,6 +153,8 @@ export default function PromptJourney() {
       cost: [...s.samples.cost, live.cost].slice(-HIST),
     };
     if (p < 1) return { ...s, t, samples };
+    // Voice-over still talking: stay on this stage until it finishes.
+    if (hold) return { ...s, t: dur, samples };
     const base = { full: s.base.full + (step.full ?? 0), cached: s.base.cached + (step.cached ?? 0), out: s.base.out + (step.out ?? 0), secs: s.base.secs + step.secs };
     const nextIdx = s.idx + 1;
     const done = nextIdx >= steps.length;
@@ -105,10 +188,23 @@ export default function PromptJourney() {
 
   useEffect(() => {
     if (!playing) return;
-    const id = setInterval(() => setSim((s) => advance(s, 80 * speed)), 80);
+    const id = setInterval(() => setSim((s) => advance(s, 80 * speed, speakingRef.current)), 80);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, speed, script]);
+
+  // Voice-over: read each stage aloud as it starts.
+  const stageKey = `${scenario}-${mode}-${sim.idx}`;
+  const begun = sim.idx > 0 || sim.t > 0;
+  useEffect(() => {
+    if (!voiceOn || !begun || sim.done) return;
+    if (!playing && !manualRef.current) return;
+    manualRef.current = false;
+    if (spokenRef.current === stageKey) return;
+    spokenRef.current = stageKey;
+    say(narration(steps[sim.idx]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stageKey, playing, voiceOn, begun]);
 
   // Record the finished run once.
   useEffect(() => {
@@ -122,6 +218,17 @@ export default function PromptJourney() {
       { key, scenario, mode, model: script.price.model, cost, ...sim.base, rounds, perDay: script.perDay, perDayLabel: script.perDayLabel },
       ...rs.filter((r) => r.key !== key),
     ]);
+    if (voiceOn) {
+      const other = runs.find((r) => r.scenario === scenario && r.mode !== mode);
+      const dollars = (v: number) => (v >= 1 ? `${v.toFixed(2)} dollars` : `${(v * 100).toFixed(v < 0.01 ? 3 : 2)} cents`);
+      let text = `Done. This one answer cost ${dollars(cost)}. At ${script.perDayLabel.replace("/day", " a day")}, that is ${dollars(cost * script.perDay)} a day.`;
+      if (other) {
+        const [hi, lo] = mode === "opt" ? [other.cost, cost] : [cost, other.cost];
+        text += ` Same task: the optimised run is ${Math.round(hi / lo)} times cheaper.`;
+      } else text += mode === "unopt" ? " Now switch to Optimised and send the same prompt again." : " Now run the Unoptimised version to compare.";
+      spokenRef.current = `${key}-done`;
+      say(text);
+    }
     /* eslint-enable react-hooks/set-state-in-effect */
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sim.done]);
@@ -158,11 +265,16 @@ export default function PromptJourney() {
           hot
         />
         <div className="ml-auto flex items-center gap-2">
-          <button onClick={() => (sim.done ? reset() : setPlaying((v) => !v))} className="rounded-xl bg-gradient-to-r from-violet-500 via-pink-500 to-orange-400 px-4 py-2 text-sm font-black shadow-lg shadow-pink-500/30">
+          <button
+            onClick={() => {
+              if (sim.done) return reset();
+              if (playing) { stopVoice(); spokenRef.current = null; } // resume re-reads this stage
+              setPlaying(!playing);
+            }} className="rounded-xl bg-gradient-to-r from-violet-500 via-pink-500 to-orange-400 px-4 py-2 text-sm font-black shadow-lg shadow-pink-500/30">
             {sim.done ? "↺ Replay" : playing ? "⏸ Pause" : started ? "▶ Resume" : "▶ Send the prompt"}
           </button>
           <button
-            onClick={() => { setPlaying(false); setSim((s) => advance(s, animMs(steps[s.idx]) - s.t)); }}
+            onClick={() => { setPlaying(false); stopVoice(); manualRef.current = true; setSim((s) => advance(s, animMs(steps[s.idx]) - s.t)); }}
             disabled={sim.done}
             className="rounded-xl bg-white/10 px-3 py-2 text-xs font-bold hover:bg-white/20 disabled:opacity-40"
             title="Advance one stage — handy while explaining"
@@ -170,7 +282,29 @@ export default function PromptJourney() {
             ⏭ Next stage
           </button>
           <button onClick={() => reset()} className="rounded-xl bg-white/10 px-3 py-2 text-xs font-bold hover:bg-white/20">↺</button>
-          <Seg value={String(speed)} options={[["0.5", "0.5×"], ["1", "1×"], ["2", "2×"], ["4", "4×"]]} onChange={(v) => setSpeed(Number(v))} />
+          <Seg value={String(speed)} options={[["0.5", "🐢 0.5×"], ["1", "1×"], ["2", "2×"], ["4", "4×"]]} onChange={(v) => setSpeed(Number(v))} />
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 border-t border-white/10 pt-2 text-xs">
+          <button
+            onClick={() => { if (voiceOn) stopVoice(); spokenRef.current = null; setVoiceOn(!voiceOn); }}
+            className={`rounded-xl px-3 py-1.5 font-bold ${voiceOn ? "bg-emerald-500/30 text-emerald-100" : "bg-white/10 text-white/60"}`}
+            title="The browser reads each stage aloud; the animation waits for it"
+          >
+            {voiceOn ? "🔊 Voice-over on" : "🔇 Voice-over off"}
+          </button>
+          {voiceOn && voices.length > 1 && (
+            <select value={voiceName} onChange={(e) => setVoiceName(e.target.value)} className="max-w-[16rem] rounded-lg bg-black/40 px-2 py-1.5 text-xs">
+              {voices.map((v) => (
+                <option key={v.name} value={v.name}>{v.name} ({v.lang})</option>
+              ))}
+            </select>
+          )}
+          <span className="text-white/55">
+            {voiceOn
+              ? "Each stage is read aloud and the animation waits for the voice. Turn your speakers up. ⏭ Next stage reads the next one."
+              : "Presenter pace: each stage stays up long enough to read. Use 2× or 4× to go faster."}
+          </span>
+          {voiceOn && !voices.length && <span className="text-amber-200">No speech voices found in this browser — try Chrome or Edge.</span>}
         </div>
       </section>
 
@@ -185,6 +319,7 @@ export default function PromptJourney() {
             <p className="text-xl font-black">{started || sim.done ? step.title : "Press ▶ Send the prompt"}</p>
             <p className="text-sm text-white/80">{started || sim.done ? step.detail : `Scenario: “${script.prompt}” — model: ${script.price.model}.`}</p>
           </div>
+          {speaking && <span className="animate-pulse rounded-full bg-emerald-500/25 px-3 py-1 text-xs font-black text-emerald-100">🔊 speaking…</span>}
           {step.waste && started && <span className="rounded-full bg-rose-500/30 px-3 py-1 text-xs font-black text-rose-100">💸 avoidable spend</span>}
         </div>
         <div className="mt-3 h-1.5 rounded-full bg-white/10">

@@ -20,6 +20,7 @@ export default function JourneyPage() {
           <span className="rounded-full bg-emerald-500/25 px-3 py-1 font-bold">4 · See how many × cheaper</span>
           <span className="rounded-full bg-rose-500/25 px-3 py-1">💸 red = avoidable spend</span>
           <span className="rounded-full bg-white/10 px-3 py-1">⏭ Next stage = present step by step</span>
+          <span className="rounded-full bg-emerald-500/20 px-3 py-1">🔊 Voice-over explains each stage (speakers on)</span>
         </div>
       </section>
       <PromptJourney />
