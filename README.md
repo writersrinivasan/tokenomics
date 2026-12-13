@@ -28,6 +28,7 @@ Needs Node.js 22.18+ (or 24).
 |---|---|---|---|
 | 🗓️ **Overview** `/` | both | all | The two token bills, the 3-hour agenda, and how to use the app |
 | 🧠 **How LLMs think** `/how-llms-think` | both | 1 | Next-token prediction, 5 cost facts, 12 NLP building blocks with live token-saving demos |
+| 📡 **Live prompt journey** `/journey` | both | 1 | Animated backend view of one prompt (cache, tokenizer, GPU, tool calls) with live meters and the unoptimised-vs-optimised bill |
 | 🔬 **X-ray** `/xray` | 🛠️ | 1, 3, 5 | Real tokenizer, plus a per-turn context simulator: system prompt, tools, MCP servers, skills, AGENTS.md, history, auto-compaction, caching, AI credits. No key needed. |
 | 🤝 **Handoff** `/handoff` | 🛠️ | 4, 6 | Long session → handoff note (goal, state, decisions, next step) through a bounded draft → check loop |
 | ⚙️ **Run-time agent** `/routing` | ⚙️ | 2, 6, 7 | LangGraph pipeline: cache (GPTCache) → route (LangGraph) → measure (tiktoken) → TOON → compress (LLMLingua/Headroom) → respond (Caveman/Ponytail) → audit. Toggle each technique, then compare runs. Includes the 🧭 **Tool advisor**. |
