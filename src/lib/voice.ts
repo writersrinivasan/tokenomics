@@ -1,18 +1,21 @@
 "use client";
 
 // Voice-over engine for the 📡 Live prompt journey.
-// Two engines:
+// Three engines:
 //  • browser — the Web Speech API (free, offline). Prosody is shaped per sentence by mood.
 //  • neural  — OpenAI text-to-speech via /api/tts with the user's own key (BYOK). Takes a
 //              tone instruction, so it can sound surprised, concerned or delighted.
-//              Falls back to the browser voice on any error.
+//  • eleven  — ElevenLabs eleven_v4 via /api/voice/eleven; the key stays on the server (.env).
+//              Emotion comes from audio tags such as [excited] and [surprised].
+//  Both cloud engines fall back to the browser voice on any error.
 import type { JStep, Mood } from "./journey";
 
-export type Engine = "browser" | "neural";
+export type Engine = "browser" | "neural" | "eleven";
 export type VoiceOpts = {
   engine: Engine;
   browserVoice?: SpeechSynthesisVoice;
   neuralVoice: string;
+  elevenVoice?: string;
   /** 1 = normal presenter pace. */
   pace: number;
   openaiKey?: string;
@@ -103,15 +106,25 @@ export function stopSpeaking() {
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-function neuralUrl(text: string, mood: Mood, o: VoiceOpts) {
-  const key = `${o.neuralVoice}|${mood}|${text}`;
+const cloud = (o: VoiceOpts) => o.engine === "eleven" || (o.engine === "neural" && !!o.openaiKey);
+
+function cloudUrl(text: string, mood: Mood, o: VoiceOpts) {
+  const key = `${o.engine}|${o.engine === "eleven" ? o.elevenVoice : o.neuralVoice}|${mood}|${text}`;
   let p = audioCache.get(key);
   if (!p) {
-    p = fetch("/api/tts", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-openai-key": o.openaiKey ?? "" },
-      body: JSON.stringify({ text, voice: o.neuralVoice, instructions: `${BASE} ${TONE[mood]}` }),
-    }).then(async (r) => {
+    const req =
+      o.engine === "eleven"
+        ? fetch("/api/voice/eleven", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ text, mood, voiceId: o.elevenVoice }),
+          })
+        : fetch("/api/tts", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-openai-key": o.openaiKey ?? "" },
+            body: JSON.stringify({ text, voice: o.neuralVoice, instructions: `${BASE} ${TONE[mood]}` }),
+          });
+    p = req.then(async (r) => {
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `TTS failed (${r.status})`);
       return URL.createObjectURL(await r.blob());
     });
@@ -123,7 +136,7 @@ function neuralUrl(text: string, mood: Mood, o: VoiceOpts) {
 
 /** Fetch the next line's audio ahead of time so there is no gap. */
 export function prefetch(text: string, mood: Mood, o: VoiceOpts) {
-  if (o.engine === "neural" && o.openaiKey) neuralUrl(text, mood, o).catch(() => {});
+  if (cloud(o)) cloudUrl(text, mood, o).catch(() => {});
 }
 
 function speakBrowser(text: string, mood: Mood, o: VoiceOpts, done: () => void) {
@@ -165,18 +178,19 @@ function speakBrowser(text: string, mood: Mood, o: VoiceOpts, done: () => void) 
 /** Speak a line. `done` fires once when it finishes, fails or is cut off by the safety timer. */
 export function speak(text: string, mood: Mood, o: VoiceOpts, done: () => void) {
   stopSpeaking();
-  if (o.engine !== "neural" || !o.openaiKey) return speakBrowser(text, mood, o, done);
+  if (!cloud(o)) return speakBrowser(text, mood, o, done);
   let cancelled = false;
   let audio: HTMLAudioElement | null = null;
   cancelCurrent = () => {
     cancelled = true;
     audio?.pause();
   };
-  neuralUrl(text, mood, o)
+  cloudUrl(text, mood, o)
     .then((url) => {
       if (cancelled) return;
       audio = new Audio(url);
-      audio.playbackRate = Math.min(1.6, 1.08 * o.pace);
+      // Eleven v4 has no speed setting, so pace is applied on playback (pitch is preserved).
+      audio.playbackRate = Math.min(1.6, (o.engine === "eleven" ? 1.05 : 1.08) * o.pace);
       audio.onended = () => !cancelled && done();
       audio.onerror = () => !cancelled && speakBrowser(text, mood, o, done);
       return audio.play();

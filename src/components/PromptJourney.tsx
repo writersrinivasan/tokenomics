@@ -63,6 +63,8 @@ export default function PromptJourney() {
   const [voiceOn, setVoiceOn] = useState(true);
   const [engine, setEngine] = useState<Engine>("browser");
   const [neuralVoice, setNeuralVoice] = useState<string>("marin");
+  const [eleven, setEleven] = useState<{ id: string; name: string; gender: string; accent: string; desc: string }[] | null>(null);
+  const [elevenVoice, setElevenVoice] = useState("EXAVITQu4vr4xnSDxMaL"); // Sarah
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voiceName, setVoiceName] = useState("");
   const [voiceNote, setVoiceNote] = useState("");
@@ -83,6 +85,7 @@ export default function PromptJourney() {
     engine,
     browserVoice: voices.find((v) => v.name === voiceName),
     neuralVoice,
+    elevenVoice,
     pace,
     openaiKey: keys.openai,
     onFallback: (why) => setVoiceNote(`Neural voice unavailable (${why.slice(0, 120)}) — using the browser voice.`),
@@ -111,6 +114,19 @@ export default function PromptJourney() {
       }, 250);
     });
   }
+
+  // Is ElevenLabs set up on the server (.env)? If so, use it by default with a female voice.
+  useEffect(() => {
+    fetch("/api/voice/eleven")
+      .then((r) => r.json())
+      .then((d: { ok: boolean; voices?: { id: string; name: string; gender: string; accent: string; desc: string }[] }) => {
+        if (!d.ok || !d.voices?.length) return;
+        setEleven(d.voices);
+        setEngine("eleven");
+        setElevenVoice((cur) => (d.voices!.some((v) => v.id === cur) ? cur : d.voices!.find((v) => v.gender === "female")?.id ?? d.voices![0].id));
+      })
+      .catch(() => {});
+  }, []);
 
   // Load the browser's voices (they arrive asynchronously in Chrome). Best female voice first.
   useEffect(() => {
@@ -335,8 +351,20 @@ export default function PromptJourney() {
           </button>
           {voiceOn && (
             <>
-              <Seg value={engine} options={[["browser", "🗣️ Browser voice · free"], ["neural", "✨ Neural voice · OpenAI key"]]} onChange={(v) => { stopVoice(); spokenRef.current = null; setVoiceNote(""); setEngine(v as Engine); }} />
-              {engine === "browser" ? (
+              <Seg
+                value={engine}
+                options={[...(eleven ? [["eleven", "🎙️ ElevenLabs"] as [string, string]] : []), ["browser", "🗣️ Browser voice · free"], ["neural", "✨ OpenAI voice"]]}
+                onChange={(v) => { stopVoice(); spokenRef.current = null; setVoiceNote(""); setEngine(v as Engine); }}
+              />
+              {engine === "eleven" && eleven ? (
+                <select value={elevenVoice} onChange={(e) => { stopVoice(); setElevenVoice(e.target.value); }} className="max-w-[18rem] rounded-lg bg-black/40 px-2 py-1.5 text-xs">
+                  {eleven.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.gender === "female" ? "♀ " : v.gender === "male" ? "♂ " : ""}{v.name}{v.accent || v.desc ? ` — ${[v.accent, v.desc].filter(Boolean).join(", ")}` : ""}
+                    </option>
+                  ))}
+                </select>
+              ) : engine === "browser" ? (
                 voices.length > 0 && (
                   <select value={voiceName} onChange={(e) => setVoiceName(e.target.value)} className="max-w-[17rem] rounded-lg bg-black/40 px-2 py-1.5 text-xs">
                     {voices.map((v) => (
@@ -359,7 +387,9 @@ export default function PromptJourney() {
           <span className="basis-full text-white/55">
             {!voiceOn
               ? "Presenter pace: each stage stays up long enough to read. Use 2× or 4× to go faster."
-              : engine === "neural"
+              : engine === "eleven"
+                ? "AI-generated voice by ElevenLabs (eleven_v4) with real emotion from audio tags. Uses characters from your ElevenLabs plan; each line is generated once and then replayed from memory. The key stays on the server in .env."
+                : engine === "neural"
                 ? keys.openai
                   ? "AI-generated voice (OpenAI gpt-4o-mini-tts) with real emotion — a few cents per run, billed to your key. OpenAI retires this model on 6 Jan 2027; it then falls back to the browser voice automatically."
                   : <>Add an OpenAI key on the <Link href="/routing" className="underline">Run-time agent</Link> page to use the neural voice. Until then the browser voice speaks.</>
